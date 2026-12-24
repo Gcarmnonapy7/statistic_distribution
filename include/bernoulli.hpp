@@ -8,6 +8,7 @@ class Bernoulli {
     public:
     
     Bernoulli();
+    explicit Bernoulli(double p);
    
     // Fit the Bernoulli distribution to the data
     void fit(const std::vector<int>& data);

@@ -1,10 +1,17 @@
 #include "bernoulli.hpp"
+#include "random_engine.hpp"
 #include <stdexcept>
 #include <random>
 
 
 Bernoulli::Bernoulli(){
     p = 0.0; // Default value, can be set using fit method
+}
+
+Bernoulli::Bernoulli(double p) : p(p) {
+    if (!(p >= 0.0 && p <= 1.0)) {
+        throw std::invalid_argument("p must be between 0 and 1");
+    }
 }
 
 void Bernoulli::fit(const std::vector<int>& data) {
@@ -41,10 +48,8 @@ double Bernoulli::cdf(int x) const {
 }
 
 int Bernoulli::sample() const {
-    std::random_device rd;
-    std::mt19937 gen(rd());
     std::bernoulli_distribution dis(p);
-    return dis(gen);
+    return dis(random_engine());
 }
 
 double Bernoulli::get_p() const {

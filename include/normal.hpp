@@ -10,7 +10,15 @@ class Normal {
     public:
 
     Normal();
+    Normal(double mean, double std);
 
+    // Maximum likelihood fit (the variance is divided by n, not n - 1)
+    void fit(const std::vector<double>& data);
+
+    // Probability Density Function
+    double pdf(double x) const;
+
+    // Same as pdf, kept for existing code
     double pmf(double x) const;
 
     double cdf(double x) const;
