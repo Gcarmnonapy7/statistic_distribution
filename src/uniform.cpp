@@ -1,4 +1,5 @@
 #include "uniform.hpp"
+#include "quantile_search.hpp"
 #include "random_engine.hpp"
 #include <algorithm>
 #include <cmath>
@@ -45,6 +46,11 @@ double Uniform::cdf(double x) const {
         return 1.0;
     }
     return (x - a) / (b - a);
+}
+
+double Uniform::quantile(double probability) const {
+    quantile_search::check_probability(probability);
+    return a + probability * (b - a);
 }
 
 double Uniform::sample() const {

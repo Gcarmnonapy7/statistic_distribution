@@ -1,4 +1,5 @@
 #include "beta.hpp"
+#include "quantile_search.hpp"
 #include "random_engine.hpp"
 #include "special_functions.hpp"
 #include <cmath>
@@ -112,6 +113,14 @@ double Beta::cdf(double x) const {
         return 1.0;
     }
     return special::beta_inc(alpha, beta, x, 1.0 - x);
+}
+
+double Beta::quantile(double probability) const {
+    quantile_search::check_probability(probability);
+    if (probability == 0.0 || probability == 1.0) {
+        return probability;
+    }
+    return quantile_search::positive([&](double x) { return cdf(x) >= probability; }, 0.5);
 }
 
 double Beta::sample() const {

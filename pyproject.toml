@@ -1,0 +1,15 @@
+[build-system]
+requires = ["scikit-build-core>=0.10", "pybind11>=3.0"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "statistic-distributions"
+version = "0.1.0"
+description = "Statistical distributions, confidence intervals and hypothesis tests, implemented in C++"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+
+[tool.scikit-build]
+wheel.packages = []
+cmake.define.BUILD_PYTHON = true

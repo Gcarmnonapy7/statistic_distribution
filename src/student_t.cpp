@@ -1,7 +1,10 @@
 #include "student_t.hpp"
+#include "quantile_search.hpp"
 #include "random_engine.hpp"
 #include "special_functions.hpp"
+#include <algorithm>
 #include <cmath>
+#include <limits>
 #include <random>
 #include <stdexcept>
 
@@ -24,6 +27,20 @@ double StudentT::cdf(double x) const {
     double w = 1.0 / (1.0 + ratio);
     double tail = 0.5 * special::beta_inc(0.5 * df, 0.5, w, 1.0 / (1.0 + 1.0 / ratio));
     return x > 0.0 ? 1.0 - tail : tail;
+}
+
+double StudentT::quantile(double probability) const {
+    quantile_search::check_probability(probability);
+    if (probability == 0.5) {
+        return 0.0;
+    }
+    // The distribution is symmetric, so search in the lower tail, where the CDF is more precise
+    double tail = std::min(probability, 1.0 - probability);
+    double x = std::numeric_limits<double>::infinity();
+    if (tail > 0.0) {
+        x = quantile_search::positive([&](double t) { return cdf(-t) <= tail; }, 1.0);
+    }
+    return probability < 0.5 ? -x : x;
 }
 
 double StudentT::sample() const {

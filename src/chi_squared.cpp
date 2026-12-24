@@ -1,5 +1,6 @@
 #include "chi_squared.hpp"
 #include "gamma.hpp"
+#include "quantile_search.hpp"
 #include "random_engine.hpp"
 #include <cmath>
 #include <random>
@@ -20,6 +21,11 @@ double ChiSquared::pdf(double x) const {
 
 double ChiSquared::cdf(double x) const {
     return Gamma(df / 2.0, 2.0).cdf(x);
+}
+
+double ChiSquared::quantile(double probability) const {
+    quantile_search::check_probability(probability);
+    return Gamma(df / 2.0, 2.0).quantile(probability);
 }
 
 double ChiSquared::sample() const {

@@ -1,4 +1,5 @@
 #include "fisher_f.hpp"
+#include "quantile_search.hpp"
 #include "random_engine.hpp"
 #include "special_functions.hpp"
 #include <cmath>
@@ -39,6 +40,17 @@ double FisherF::cdf(double x) const {
     // I_w(df1 / 2, df2 / 2), with w = df1 * x / (df1 * x + df2)
     double ratio = df1 * x / df2;
     return special::beta_inc(0.5 * df1, 0.5 * df2, 1.0 / (1.0 + 1.0 / ratio), 1.0 / (1.0 + ratio));
+}
+
+double FisherF::quantile(double probability) const {
+    quantile_search::check_probability(probability);
+    if (probability == 0.0) {
+        return 0.0;
+    }
+    if (probability == 1.0) {
+        return std::numeric_limits<double>::infinity();
+    }
+    return quantile_search::positive([&](double x) { return cdf(x) >= probability; }, 1.0);
 }
 
 double FisherF::sample() const {

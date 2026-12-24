@@ -1,4 +1,5 @@
 #include "weibull.hpp"
+#include "quantile_search.hpp"
 #include "random_engine.hpp"
 #include <algorithm>
 #include <cmath>
@@ -99,6 +100,11 @@ double Weibull::cdf(double x) const {
         return 0.0;
     }
     return -std::expm1(-std::pow(x / scale, shape));
+}
+
+double Weibull::quantile(double probability) const {
+    quantile_search::check_probability(probability);
+    return scale * std::pow(-std::log1p(-probability), 1.0 / shape);
 }
 
 double Weibull::sample() const {

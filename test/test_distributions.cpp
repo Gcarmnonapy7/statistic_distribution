@@ -2,6 +2,7 @@
 #include "beta.hpp"
 #include "binomial.hpp"
 #include "chi_squared.hpp"
+#include "confidence_interval.hpp"
 #include "discrete_uniform.hpp"
 #include "expected_value.hpp"
 #include "exponential.hpp"
@@ -9,6 +10,7 @@
 #include "gamma.hpp"
 #include "geometric.hpp"
 #include "hypergeometric.hpp"
+#include "hypothesis_test.hpp"
 #include "log_normal.hpp"
 #include "negative_binomial.hpp"
 #include "normal.hpp"
@@ -19,6 +21,7 @@
 #include "weibull.hpp"
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -65,6 +68,7 @@ void check_discrete(const std::string& name, const Distribution& distribution, i
     check_close(name + " pmf", distribution.pmf(x), pmf, 1e-12);
     check_close(name + " cdf", distribution.cdf(x), cdf, 1e-12);
     check_close(name + " cdf step", distribution.cdf(x) - distribution.cdf(x - 1), pmf, 1e-12);
+    check_close(name + " quantile", distribution.quantile(distribution.cdf(x)), x, 0);
     check_samples(name, distribution, x);
 }
 
@@ -74,6 +78,7 @@ void check_continuous(const std::string& name, const Distribution& distribution,
     check_close(name + " pdf", distribution.pdf(x), pdf, 1e-12);
     check_close(name + " cdf", distribution.cdf(x), cdf, 1e-12);
     check_close(name + " cdf slope", (distribution.cdf(x + h) - distribution.cdf(x - h)) / (2.0 * h), pdf, 1e-8);
+    check_close(name + " quantile", distribution.quantile(distribution.cdf(x)), x, 1e-12 * std::fabs(x));
     check_samples(name, distribution, x);
 }
 
@@ -106,6 +111,76 @@ void test_reference_values() {
     check_continuous("FisherF", FisherF(5.0, 12.0), 1.8, 0.204613304757898, 0.812651072522547);
     check_continuous("LogNormal", LogNormal(1.0, 0.5), 3.0, 0.260838872701926, 0.578174100802873);
     check_continuous("Weibull", Weibull(1.5, 10.0), 8.0, 0.0655964622670062, 0.511072837624914);
+}
+
+void test_quantiles() {
+    const double infinity = std::numeric_limits<double>::infinity();
+    check_close("Normal quantile", Normal().quantile(0.975), 1.95996398454005, 1e-12);
+    check_close("StudentT quantile", StudentT(9.0).quantile(0.975), 2.2621571627982, 1e-12);
+    check_close("ChiSquared quantile", ChiSquared(5.0).quantile(0.95), 11.0704976935164, 1e-12);
+    check_close("FisherF quantile", FisherF(3.0, 20.0).quantile(0.95), 3.09839121214078, 1e-12);
+    check_close("Normal quantile in the tail", Normal().cdf(Normal().quantile(1e-30)) / 1e-30, 1.0, 1e-10);
+
+    check_close("Uniform quantile 0", Uniform(2.0, 3.0).quantile(0.0), 2.0, 0);
+    check_close("Gamma quantile 0", Gamma().quantile(0.0), 0.0, 0);
+    check_close("Gamma quantile 1", Gamma().quantile(1.0) == infinity, true, 0);
+    check_close("Normal quantile 0", Normal().quantile(0.0) == -infinity, true, 0);
+    check_close("Hypergeometric quantile 0", Hypergeometric(50, 45, 20).quantile(0.0), 15, 0);
+    check_close("Binomial quantile 1", Binomial(10, 0.3).quantile(1.0), 10, 0);
+}
+
+void check_interval(const std::string& name, Interval actual, double lower, double upper) {
+    check_close(name + " lower", actual.lower, lower, 1e-12);
+    check_close(name + " upper", actual.upper, upper, 1e-12);
+}
+
+void check_test(const std::string& name, const TestResult& actual, double statistic, double p_value,
+                double df, double df2 = 0.0) {
+    check_close(name + " statistic", actual.statistic, statistic, 1e-12);
+    check_close(name + " p-value", actual.p_value, p_value, 1e-12);
+    check_close(name + " df", actual.df, df, 1e-12);
+    check_close(name + " df2", actual.df2, df2, 1e-12);
+}
+
+// Reference values computed with SciPy
+void test_inference() {
+    const std::vector<double> a = {5.1, 4.9, 5.6, 5.8, 6.0, 5.3};
+    const std::vector<double> b = {4.2, 5.0, 4.8, 3.9, 4.6};
+    const std::vector<double> c = {5.0, 4.4, 5.7, 5.1, 5.9, 5.0};
+    const Alternative two_sided = Alternative::TwoSided;
+
+    check_interval("Mean interval", confidence_interval::mean(a), 5.00600065985543, 5.89399934014457);
+    check_interval("Mean difference interval", confidence_interval::mean_difference(a, b, 0.99),
+                   0.0764927019735122, 1.82350729802649);
+    check_interval("Variance interval", confidence_interval::variance(a), 0.0697447777850628, 1.07674145245128);
+    check_interval("Proportion interval", confidence_interval::proportion(17, 100), 0.108935661140599, 0.255480047676011);
+    check_close("Proportion interval, no successes", confidence_interval::proportion(0, 10).lower, 0.0, 0);
+
+    check_test("t test", hypothesis_test::t_test(a, 5.0), 2.60532329993932, 0.0479399246663345, 5);
+    check_test("t test, greater", hypothesis_test::t_test(a, 5.0, Alternative::Greater),
+               2.60532329993932, 0.0239699623331673, 5);
+    check_test("t test, less", hypothesis_test::t_test(a, 5.0, Alternative::Less),
+               2.60532329993932, 1.0 - 0.0239699623331673, 5);
+    check_test("Welch test", hypothesis_test::t_test_two_samples(a, b),
+               3.59494474018227, 0.00644084106019036, 8.43710652531214);
+    check_test("Pooled t test", hypothesis_test::t_test_two_samples(a, b, two_sided, true),
+               3.61513311645898, 0.00561418734558925, 9);
+    check_test("Paired t test", hypothesis_test::t_test_paired(a, c), 2.21880078490091, 0.0772446324059987, 5);
+    check_test("F test", hypothesis_test::f_test_variances(a, b), 0.895, 0.883299669212612, 5, 4);
+    check_test("ANOVA", hypothesis_test::anova({a, b, c}), 5.68096448273725, 0.0156178151021301, 2, 14);
+
+    std::vector<double> expected(6, 100.0 / 6.0);
+    check_test("Goodness of fit", hypothesis_test::chi_squared_goodness_of_fit({18, 22, 16, 25, 12, 7}, expected),
+               12.92, 0.024140100172205, 5);
+    check_test("Independence", hypothesis_test::chi_squared_independence({{10, 20}, {30, 15}}),
+               8.03571428571428, 0.0045863920802535, 1);
+    check_test("Binomial test", hypothesis_test::binomial_test(17, 100, 0.1), 0.17, 0.0284352972664846, 0);
+    check_test("Binomial test, greater", hypothesis_test::binomial_test(17, 100, 0.1, Alternative::Greater),
+               0.17, 0.0205988101453002, 0);
+
+    // With 1 degree of freedom the p-value is erfc(sqrt(statistic / 2)), here about 5e-41
+    double tiny = hypothesis_test::chi_squared_independence({{200, 50}, {50, 200}}).p_value;
+    check_close("Tiny p-value", tiny / std::erfc(std::sqrt(90.0)), 1.0, 1e-10);
 }
 
 // Fitting samples from a known distribution must recover its parameters
@@ -221,12 +296,24 @@ void test_invalid_arguments() {
     check_throws("Constant data, Beta", [] { Beta().fit({0.1, 0.1, 0.1}); });
     check_throws("Constant data, Weibull", [] { Weibull().fit({0.1, 0.1, 0.1}); });
     check_throws("Data out of range", [] { Beta().fit({0.5, 1.0}); });
+
+    check_throws("Quantile above 1", [] { Normal().quantile(1.1); });
+    check_throws("Infinite discrete quantile", [] { Poisson(1.0).quantile(1.0); });
+    check_throws("Confidence of 1", [] { confidence_interval::mean({1.0, 2.0}, 1.0); });
+    check_throws("Interval of one value", [] { confidence_interval::mean({1.0}); });
+    check_throws("Interval of constant data", [] { confidence_interval::variance({0.1, 0.1, 0.1}); });
+    check_throws("Paired sizes", [] { hypothesis_test::t_test_paired({1.0, 2.0}, {1.0}); });
+    check_throws("Constant groups", [] { hypothesis_test::anova({{1.0, 1.0}, {2.0, 2.0}}); });
+    check_throws("Different totals", [] { hypothesis_test::chi_squared_goodness_of_fit({1, 2}, {5, 5}); });
+    check_throws("Empty column", [] { hypothesis_test::chi_squared_independence({{1, 0}, {2, 0}}); });
 }
 
 int main() {
     random_engine().seed(42); // The sampling checks give the same result on every run
 
     test_reference_values();
+    test_quantiles();
+    test_inference();
     test_fit();
     test_edge_cases();
     test_invalid_arguments();

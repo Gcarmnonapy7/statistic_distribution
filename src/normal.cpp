@@ -1,6 +1,9 @@
 #include "normal.hpp"
+#include "quantile_search.hpp"
 #include "random_engine.hpp"
+#include <algorithm>
 #include <cmath>
+#include <limits>
 #include <random>
 #include <stdexcept>
 
@@ -57,7 +60,23 @@ double Normal::pmf(double x) const {
 }
 
 double Normal::cdf(double x) const {
-    return 0.5 * (1 + erf((x - mean) / (std * sqrt(2))));
+    // erfc stays precise in the lower tail, where 1 + erf(...) would round to 0
+    return 0.5 * erfc((mean - x) / (std * sqrt(2)));
+}
+
+double Normal::quantile(double probability) const {
+    quantile_search::check_probability(probability);
+    if (probability == 0.5) {
+        return mean;
+    }
+    // The distribution is symmetric, so search in the lower tail, where the CDF is more precise
+    double tail = std::min(probability, 1.0 - probability);
+    double z = std::numeric_limits<double>::infinity();
+    if (tail > 0.0) {
+        Normal standard;
+        z = quantile_search::positive([&](double t) { return standard.cdf(-t) <= tail; }, 1.0);
+    }
+    return probability < 0.5 ? mean - std * z : mean + std * z;
 }
 
 double Normal::sample() const {

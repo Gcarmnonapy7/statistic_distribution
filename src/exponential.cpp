@@ -1,4 +1,5 @@
 #include "exponential.hpp"
+#include "quantile_search.hpp"
 #include "random_engine.hpp"
 #include <cmath>
 #include <random>
@@ -43,6 +44,11 @@ double Exponential::cdf(double x) const {
         return 0.0;
     }
     return -std::expm1(-lambda * x);
+}
+
+double Exponential::quantile(double probability) const {
+    quantile_search::check_probability(probability);
+    return -std::log1p(-probability) / lambda;
 }
 
 double Exponential::sample() const {

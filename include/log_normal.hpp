@@ -22,6 +22,9 @@ class LogNormal {
     // Cumulative Distribution Function
     double cdf(double x) const;
 
+    // Inverse of the CDF: the x with cdf(x) = probability
+    double quantile(double probability) const;
+
     // Generate a random sample
     double sample() const;
 

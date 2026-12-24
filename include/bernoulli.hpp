@@ -19,6 +19,9 @@ class Bernoulli {
     // Cumulative Distribution Function
     double cdf(int x) const;
 
+    // Smallest x with cdf(x) >= probability
+    int quantile(double probability) const;
+
     // Generate a random sample from the Bernoulli distribution
     int sample() const;
 

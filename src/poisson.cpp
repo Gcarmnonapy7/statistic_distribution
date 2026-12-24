@@ -1,4 +1,5 @@
 #include "poisson.hpp"
+#include "quantile_search.hpp"
 #include "random_engine.hpp"
 #include "special_functions.hpp"
 #include <cmath>
@@ -44,6 +45,14 @@ double Poisson::cdf(int x) const {
         return 0.0;
     }
     return special::gamma_q(x + 1.0, lambda);
+}
+
+int Poisson::quantile(double probability) const {
+    quantile_search::check_probability(probability);
+    if (probability == 1.0) {
+        throw std::invalid_argument("The quantile of 1 is infinite");
+    }
+    return quantile_search::integer([&](int x) { return cdf(x) >= probability; }, 0);
 }
 
 int Poisson::sample() const {

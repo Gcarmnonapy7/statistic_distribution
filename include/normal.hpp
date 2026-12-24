@@ -23,6 +23,9 @@ class Normal {
 
     double cdf(double x) const;
 
+    // Inverse of the CDF: the x with cdf(x) = probability
+    double quantile(double probability) const;
+
     double sample() const;
 
     double get_mean() const;

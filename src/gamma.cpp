@@ -1,4 +1,5 @@
 #include "gamma.hpp"
+#include "quantile_search.hpp"
 #include "random_engine.hpp"
 #include "special_functions.hpp"
 #include <cmath>
@@ -72,6 +73,17 @@ double Gamma::pdf(double x) const {
 
 double Gamma::cdf(double x) const {
     return special::gamma_p(shape, x / scale);
+}
+
+double Gamma::quantile(double probability) const {
+    quantile_search::check_probability(probability);
+    if (probability == 0.0) {
+        return 0.0;
+    }
+    if (probability == 1.0) {
+        return std::numeric_limits<double>::infinity();
+    }
+    return quantile_search::positive([&](double x) { return cdf(x) >= probability; }, shape * scale);
 }
 
 double Gamma::sample() const {

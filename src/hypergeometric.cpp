@@ -1,4 +1,5 @@
 #include "hypergeometric.hpp"
+#include "quantile_search.hpp"
 #include "random_engine.hpp"
 #include "special_functions.hpp"
 #include <algorithm>
@@ -46,6 +47,11 @@ double Hypergeometric::cdf(int x) const {
         sum += pmf(i);
     }
     return std::min(sum, 1.0);
+}
+
+int Hypergeometric::quantile(double probability) const {
+    quantile_search::check_probability(probability);
+    return quantile_search::integer([&](int x) { return cdf(x) >= probability; }, std::max(0, draws - (population - successes)));
 }
 
 int Hypergeometric::sample() const {

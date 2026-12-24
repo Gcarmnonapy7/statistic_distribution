@@ -1,4 +1,5 @@
 #include "geometric.hpp"
+#include "quantile_search.hpp"
 #include "random_engine.hpp"
 #include <cmath>
 #include <random>
@@ -44,6 +45,14 @@ double Geometric::cdf(int x) const {
     }
     // 1 - (1 - p)^x
     return -std::expm1(x * std::log1p(-p));
+}
+
+int Geometric::quantile(double probability) const {
+    quantile_search::check_probability(probability);
+    if (probability == 1.0) {
+        throw std::invalid_argument("The quantile of 1 is infinite");
+    }
+    return quantile_search::integer([&](int x) { return cdf(x) >= probability; }, 1);
 }
 
 int Geometric::sample() const {

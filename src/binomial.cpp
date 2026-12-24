@@ -1,4 +1,5 @@
 #include "binomial.hpp"
+#include "quantile_search.hpp"
 #include "random_engine.hpp"
 #include "special_functions.hpp"
 #include <cmath>
@@ -54,6 +55,11 @@ double Binomial::cdf(int x) const {
         return 1.0;
     }
     return special::beta_inc(n - x, x + 1.0, 1.0 - p, p);
+}
+
+int Binomial::quantile(double probability) const {
+    quantile_search::check_probability(probability);
+    return quantile_search::integer([&](int x) { return cdf(x) >= probability; }, 0);
 }
 
 int Binomial::sample() const {

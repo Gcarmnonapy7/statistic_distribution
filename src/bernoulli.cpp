@@ -1,7 +1,8 @@
 #include "bernoulli.hpp"
+#include "quantile_search.hpp"
 #include "random_engine.hpp"
-#include <stdexcept>
 #include <random>
+#include <stdexcept>
 
 
 Bernoulli::Bernoulli(){
@@ -45,6 +46,11 @@ double Bernoulli::cdf(int x) const {
         return 1.0;
     }
     return 1 - p;
+}
+
+int Bernoulli::quantile(double probability) const {
+    quantile_search::check_probability(probability);
+    return quantile_search::integer([&](int x) { return cdf(x) >= probability; }, 0);
 }
 
 int Bernoulli::sample() const {

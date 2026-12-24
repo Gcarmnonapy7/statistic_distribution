@@ -1,5 +1,6 @@
 #include "log_normal.hpp"
 #include "normal.hpp"
+#include "quantile_search.hpp"
 #include "random_engine.hpp"
 #include <cmath>
 #include <random>
@@ -44,6 +45,11 @@ double LogNormal::cdf(double x) const {
         return 0.0;
     }
     return Normal(mu, sigma).cdf(std::log(x));
+}
+
+double LogNormal::quantile(double probability) const {
+    quantile_search::check_probability(probability);
+    return std::exp(Normal(mu, sigma).quantile(probability));
 }
 
 double LogNormal::sample() const {
